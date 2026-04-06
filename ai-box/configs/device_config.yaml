@@ -1,0 +1,61 @@
+device_id: device001
+site_id: store-01
+log_level: INFO
+
+firebase:
+  enabled: true
+  credential_path: ./secrets/smart-sbc-alert-firebase-adminsdk-fbsvc-f2e0c6544a.json
+  storage_bucket: smart-sbc-alert.firebasestorage.app
+
+recording:
+  output_dir: ./data/results
+  fps: 30
+  pre_event_seconds: 7  # Increased for more context before incident
+  post_event_seconds: 7  # Increased for more context after incident
+  sustained_incident_frames: 15  # Require more consecutive frames for incident
+  incident_clip_min_confidence: 0.9  # Only record clips for very high confidence events
+  alert_cooldown_seconds: 60  # 2 minutes between incidents (or set to 90 for 1.5 minutes)
+
+cameras:
+  discovery_interval_seconds: 20
+  reconnect_interval_seconds: 5
+  camera_username: ""
+  camera_password: ""
+  rtsp_urls:
+    - rtsp://127.0.0.1:8554/cam0
+
+networking:
+  gstreamer_server_bind: udp://0.0.0.0:5555
+  gstreamer_client_target: udp://127.0.0.1:5555
+
+monitoring:
+  metrics_host: 0.0.0.0
+  metrics_port: 9108
+
+restart:
+  auto_on_config_change: true
+  debounce_seconds: 45
+
+display:
+  enabled: false
+  hud_mode: compact
+  box_thickness: 2
+  font_scale: 0.55
+  pose_confidence_threshold: 0.3
+  pose_outer_radius_px: 8
+  pose_inner_radius_px: 4
+  pose_ring_thickness_px: 2
+  pose_limb_thickness_px: 2
+  show_action_banner: true
+  focus_single_person: true
+
+pipeline:
+  detection_interval_frames: 5
+  pose_interval_frames: 3
+  classifier_interval_frames: 3
+  fusion_window_size: 10
+  fusion_pose_weight: 0.5
+  fusion_classifier_weight: 0.5
+  fusion_alert_threshold: 0.8
+  fusion_min_suspicious_frames: 3
+  early_exit_normal_frames: 5

@@ -1,0 +1,18 @@
+numpy>=1.24
+opencv-python>=4.8
+PyYAML>=6.0
+Pillow>=10.0
+torch>=2.1
+torchvision>=0.16
+tensorflow>=2.15
+ultralytics>=8.0
+firebase-admin>=6.1
+prometheus-client>=0.20
+psutil>=5.9
+nvidia-ml-py>=12.535.77   # GPU utilisation + temperature (desktop CUDA & Jetson)
+zeroconf>=0.132
+onvif-zeep>=0.2.12
+pytest>=8.0
+# Jetson-only (install manually on Jetson hardware):
+#   jetson-stats>=4.2   -> pip install jetson-stats
+

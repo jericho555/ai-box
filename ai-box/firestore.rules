@@ -1,0 +1,94 @@
+rules_version = '2';
+// ──────────────────────────────────────────────────────────────────────────────
+// AI-Box Firestore Security Rules
+//
+// Ownership model:
+//   • The OWNER is the user whose UID is stored in devices/{deviceId}.ownerId.
+//     This is set automatically when the first user links the device in the
+//     mobile app (or via the bootstrap script).
+//   • SHARED (linked) users appear in devices/{deviceId}/members/{uid} with
+//     status "active" / "accepted".
+//
+// Write-access to device settings is restricted to the OWNER ONLY.
+// Shared users can VIEW settings but cannot change them.
+// ──────────────────────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    // True when the caller is the recorded owner of the device.
+    function isDeviceOwner(deviceId) {
+      return request.auth != null
+          && get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId
+             == request.auth.uid;
+    }
+
+    // True when the caller is the owner OR an active linked member.
+    function isDeviceMember(deviceId) {
+      return request.auth != null && (
+        isDeviceOwner(deviceId) ||
+        exists(/databases/$(database)/documents/devices/$(deviceId)/members/$(request.auth.uid))
+      );
+    }
+
+    // ── Device top-level document ─────────────────────────────────────────────
+    match /devices/{deviceId} {
+      // All members can read the device document.
+      allow read: if isDeviceMember(deviceId);
+      // Only the owner can update top-level device fields (e.g. name, location).
+      allow write: if isDeviceOwner(deviceId);
+
+      // ── Settings — OWNER-ONLY WRITE ────────────────────────────────────────
+      // This is the critical guard: shared/linked users can read settings for
+      // display in the app, but only the owner can save changes.
+      match /settings/{settingId} {
+        allow read:   if isDeviceMember(deviceId);
+        allow create: if isDeviceOwner(deviceId)
+                      // Always stamp who authored the change.
+                      && request.resource.data.updatedBy == request.auth.uid;
+        allow update: if isDeviceOwner(deviceId)
+                      && request.resource.data.updatedBy == request.auth.uid;
+        allow delete: if isDeviceOwner(deviceId);
+      }
+
+      // ── Settings runtime status — written by edge device (Admin SDK) ───────
+      match /settings_runtime/{docId} {
+        allow read:  if isDeviceMember(deviceId);
+        allow write: if false; // Edge device uses Admin SDK (bypasses rules).
+      }
+
+      // ── Alerts — written by edge device (Admin SDK) ───────────────────────
+      match /alerts/{alertId} {
+        allow read:   if isDeviceMember(deviceId);
+        allow write:  if false; // Edge device uses Admin SDK (bypasses rules).
+      }
+
+      // ── Members — owner manages the list; members can read / leave ─────────
+      match /members/{memberId} {
+        allow read:   if isDeviceMember(deviceId);
+        // Owner can add or remove any member.
+        allow create: if isDeviceOwner(deviceId);
+        allow update: if isDeviceOwner(deviceId)
+                      // A member can mark themselves as inactive (leave).
+                      || (request.auth != null && request.auth.uid == memberId
+                          && request.resource.data.status == "inactive");
+        allow delete: if isDeviceOwner(deviceId);
+      }
+    }
+
+    // ── User documents ────────────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /devices/{deviceId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+
+        match /{collection}/{docId} {
+          allow read, write: if request.auth != null && request.auth.uid == userId;
+        }
+      }
+    }
+  }
+}
+

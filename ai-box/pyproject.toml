@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "ai-box"
+version = "0.1.0"
+description = "AI-powered edge device for retail loss-prevention"
+requires-python = ">=3.10"
+
+# Tell setuptools (and PyCharm) that all packages live at the repo root (ai-box/).
+# This makes cloud, cameras, core, edge, etc. importable as top-level packages.
+[tool.setuptools.packages.find]
+where = ["."]
+exclude = ["tests*", "data*", "weights*", "models*", "fonts*", "scripts*"]
+
+

@@ -1,0 +1,51 @@
+device: cuda
+tensorrt_enabled: false   # set to true once you have exported .engine files (see edge/jetson_optimizations.py)
+use_fp16: true
+warmup_frames: 2          # dummy frames to pre-compile CUDA kernels at startup
+parallel_inference: false  # run person/object/pose detectors concurrently (enable on multi-core GPU hosts)
+
+person_detector:
+  enabled: true
+  model_path: weights/yolov8n.pt
+  confidence_threshold: 0.35
+  inference_interval: 1
+
+object_detector:
+  enabled: true
+  model_path: weights/best.pt
+  confidence_threshold: 0.45
+  inference_interval: 1
+  # best.pt classes are binary: normal / suspicious
+  allowed_labels: ["normal", "suspicious"]
+  suspicious_labels: ["suspicious"]
+
+pose_estimator:
+  enabled: true
+  model_path: weights/yolov7-w6-pose.pt
+  confidence_threshold: 0.35
+  inference_interval: 2
+
+action_classifier:
+  enabled: true
+  model_path: asone/shopliftingmodel.h5
+  sequence_length: 30
+  positive_class_index: 0
+  class_labels: ["normal", "shoplifting"]
+  track_fusion:
+    enabled: true
+    score_smoothing: 0.35
+    label_min_hits: 2
+    label_decay: 1
+    max_idle_frames: 45
+    iou_threshold: 0.2
+    centroid_distance_threshold: 120
+  suspicious_threshold: 0.55
+  high_risk_threshold: 0.8
+
+behavior:
+  plugin: shoplifting   # switch to "burglary" or "loitering" to run other policy logic
+  params:
+    suspicious_labels: ["suspicious"]
+    allow_action_only_escalation: false
+    action_only_threshold: 0.9
+    action_only_min_hits: 3
