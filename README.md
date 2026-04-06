@@ -1,4 +1,4 @@
-# aiShop Project Layout
+# The aiBox Security Project Layout
 
 The `ai-box/` directory is the self-contained edge AI security project. All runtime code, models, vendor libraries, secrets, and applications live inside it.
 
